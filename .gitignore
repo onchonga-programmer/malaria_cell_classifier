@@ -1,0 +1,47 @@
+# --- Data and large artifacts (fetch with `make data`) ---
+data/
+*.zip
+runs/
+mlruns/
+wandb/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.keras
+# keep the final exported model
+!models/*.onnx
+!models/metadata.json
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Environments (uv creates .venv; commit uv.lock, not .venv) ---
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# --- Notebooks ---
+.ipynb_checkpoints/
+
+# --- Editors and OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- Docker / misc ---
+*.log
+tmp/
