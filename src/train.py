@@ -1,7 +1,4 @@
-"""Baseline CNN. Trains on the train split, selects the best epoch on validation.
 
-Usage: uv run --group train python -m src.train --epochs 15
-"""
 import argparse
 from pathlib import Path
 
