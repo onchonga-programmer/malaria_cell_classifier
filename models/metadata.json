@@ -1,0 +1,5 @@
+{
+  "model": "mobilenet_v2",
+  "input_size": 224,
+  "threshold": 0.5695361495018005
+}
