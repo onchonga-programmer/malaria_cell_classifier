@@ -5,6 +5,7 @@ Classifies an image of a single red blood cell from a thin blood smear as **para
 **Live demo:** https://malaria-cell-classifier-94oz.onrender.com/docs
 
 The demo runs on Render's free plan and sleeps after 15 minutes without traffic, so the first request may be slow.
+![Project Screenshot](images/render_screenshot.png)
 
 ## Problem
 
