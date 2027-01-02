@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malaria cell classifier</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--text:#17202a;--muted:#5d6975;--line:#d5dae0;--accent:#1f5fbf;--bad:#b3261e;--good:#1d7a46}
+@media (prefers-color-scheme:dark){:root{--bg:#11151a;--card:#1a2027;--text:#e8edf2;--muted:#9aa7b4;--line:#333d48;--accent:#7fb0ff;--bad:#ff8a80;--good:#6fd39a}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1.5rem 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin:1rem 0}
+#drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:2rem 1rem;text-align:center;cursor:pointer}
+#drop:hover,#drop:focus-within,#drop.over{border-color:var(--accent)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+button{font:inherit;padding:.4rem .8rem;border:1px solid var(--accent);border-radius:8px;background:none;color:var(--accent);cursor:pointer}
+#preview{display:block;width:160px;height:160px;object-fit:contain;margin:0 auto .5rem}
+#verdict{font-size:1.25rem;font-weight:700}
+.bad{color:var(--bad)}.good{color:var(--good)}small,.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Malaria cell classifier</h1>
+<p>Upload a picture of <strong>one red blood cell</strong> from a stained thin blood smear. The model checks it for signs of the malaria parasite.</p>
+<div class="card">
+  <label id="drop">
+    <strong>Choose an image</strong> or drag it here<br><small>PNG or JPEG, up to 5 MB</small>
+    <input id="file" type="file" accept="image/png,image/jpeg">
+  </label>
+  <p id="samples">No image? Try one:
+    <button type="button" data-src="/static/samples/parasitized.png">Parasitized sample</button>
+    <button type="button" data-src="/static/samples/uninfected.png">Uninfected sample</button>
+  </p>
+</div>
+<div class="card" id="result" aria-live="polite" hidden>
+  <img id="preview" alt="The image you chose">
+  <div id="verdict"></div>
+  <p id="detail" class="muted"></p>
+</div>
+<p class="muted"><strong>Screening aid only, not a diagnosis.</strong> It is not for whole-slide photos or other kinds of images, and it will still give an answer if you upload one. See a health worker for testing.</p>
+<p><small><a href="/docs">API documentation for developers</a></small></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let latest = 0;
+async function check(file) {
+  if (!file) return;
+  const run = ++latest;
+  const show = (text, cls, detail) => {
+    $("verdict").textContent = text;
+    $("verdict").className = cls;
+    $("detail").textContent = detail;
+  };
+  $("result").hidden = false;
+  URL.revokeObjectURL($("preview").src);
+  $("preview").src = URL.createObjectURL(file);
+  show("Checking…", "", "The first check can take a minute if the server was asleep.");
+  const body = new FormData();
+  body.append("file", file);
+  try {
+    const res = await fetch("/predict", {method: "POST", body});
+    const data = await res.json().catch(() => ({}));
+    if (run !== latest) return;
+    if (!res.ok) {
+      return show("Couldn’t check this image", "bad", typeof data.detail === "string" ? data.detail : "Please try again.");
+    }
+    show(data.parasitized ? "Parasite signs detected" : "No parasite signs detected",
+      data.parasitized ? "bad" : "good",
+      `Model score ${data.probability.toFixed(3)} (flagged at ${data.threshold.toFixed(3)} or higher). The model can be wrong either way.`);
+  } catch {
+    if (run === latest) show("Couldn’t reach the server", "bad", "Check your connection and try again.");
+  }
+}
+$("file").onchange = e => { check(e.target.files[0]); e.target.value = ""; };
+for (const ev of ["dragover", "dragleave", "drop"]) {
+  $("drop").addEventListener(ev, e => {
+    e.preventDefault();
+    $("drop").classList.toggle("over", ev === "dragover");
+    if (ev === "drop") check(e.dataTransfer.files[0]);
+  });
+}
+// Each sample button shows only if its image file exists.
+document.querySelectorAll("[data-src]").forEach(async b => {
+  b.hidden = true;
+  $("samples").hidden = true;
+  const res = await fetch(b.dataset.src);
+  if (!res.ok) return;
+  const blob = await res.blob();
+  b.hidden = $("samples").hidden = false;
+  b.onclick = () => check(new File([blob], "sample.png", {type: "image/png"}));
+});
+</script>
+</body>
+</html>
