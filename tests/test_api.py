@@ -59,3 +59,9 @@ def test_preprocess_shape_and_padding():
     assert x.shape == (3, 224, 224) and x.dtype == np.float32
     assert x[:, 112, 0].max() == 0.0  # black side padding
     assert x[:, 112, 112].min() == 1.0
+
+
+def test_home_page(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Malaria cell classifier" in r.text
