@@ -7,12 +7,15 @@ from typing import Annotated
 
 import onnxruntime as ort
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel
 
 from src.preprocess import preprocess
 
 MODELS = Path(__file__).resolve().parent.parent / "models"
+STATIC = Path(__file__).resolve().parent / "static"
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 4_000_000  # single-cell crops are far smaller than this
 DISCLAIMER = "Screening aid only, not a diagnosis."
@@ -41,6 +44,14 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Malaria cell classifier", description=DISCLAIMER, lifespan=lifespan)
+
+
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def home() -> FileResponse:
+    return FileResponse(STATIC / "index.html")
 
 
 @app.get("/health")
